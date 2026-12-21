@@ -6,7 +6,7 @@ enough for each question.
 
 ## Status
 - [x] Stage 1: basic gateway that forwards requests to one model
-- [ ] Stage 2: multiple models and a simple router
+- [x] Stage 2: multiple models and a simple router
 - [ ] Stage 3: benchmarks and baselines
 - [ ] Stage 4: confidence-based escalation (Value of Computation)
 
