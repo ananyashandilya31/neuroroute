@@ -33,6 +33,19 @@ large, so no policy can be called better yet. A larger run is in progress.
 Cost is estimated from token counts using assumed prices, because both models
 are free. Latency is rough because free models vary with load.
 
+## Use it with the OpenAI library
+NeuroRoute is a drop-in replacement. Just change the base URL:
+
+```python
+from openai import OpenAI
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="not-needed")
+r = client.chat.completions.create(
+    model="neuroroute",
+    messages=[{"role": "user", "content": "Hello"}],
+    stream=True,
+)
+```
+
 ## How to run
 1. `pip install -r requirements.txt`
 2. Copy `.env.example` to `.env` and add your OpenRouter key
