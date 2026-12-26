@@ -9,7 +9,12 @@ enough for each question.
 - [x] Stage 2: two models and a simple length-based router
 - [x] Stage 3: benchmark pipeline on GSM8K (preliminary 10-question run, full run in progress)
 - [x] Stage 4: cascade in the live gateway (cheap model first, escalate when its answer is empty or cut off); preliminary replay results on 20 questions
-- [ ] Stage 5: extras (RouteShield, math check, cache, tracing, BYOK)
+- [ ] Stage 5: extras
+  - [x] 5.1 OpenAI-style streaming
+  - [ ] 5.2 BYOK and 5-call cap
+  - [ ] 5.3 RouteShield and attack test set
+  - [ ] 5.4 Math check
+  - [ ] 5.5 Live tracing
 
 ## How it works right now
 Every request goes to the cheap model (T0) first. If its answer is empty, cut off, or errors out, the gateway escalates to the big model (T3). The response includes a `neuroroute` block showing which tier answered, why it escalated, and the latency of each step.
