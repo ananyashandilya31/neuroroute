@@ -8,13 +8,11 @@ enough for each question.
 - [x] Stage 1: basic gateway that forwards requests to one model
 - [x] Stage 2: two models and a simple length-based router
 - [x] Stage 3: benchmark pipeline on GSM8K (preliminary 10-question run, full run in progress)
-- [ ] Stage 4: confidence-based escalation (Value of Computation)
+- [x] Stage 4: cascade in the live gateway (cheap model first, escalate when its answer is empty or cut off); preliminary replay results on 20 questions
 - [ ] Stage 5: extras (RouteShield, math check, cache, tracing, BYOK)
 
 ## How it works right now
-Every request goes to `POST /v1/chat/completions`. A simple rule picks the model:
-short questions go to the cheap model (T0), long ones go to the big model (T3).
-The response includes a `neuroroute` block showing which tier and model answered.
+Every request goes to the cheap model (T0) first. If its answer is empty, cut off, or errors out, the gateway escalates to the big model (T3). The response includes a `neuroroute` block showing which tier answered, why it escalated, and the latency of each step.
 
 ## Benchmarks
 The pipeline asks every question to both models once, saves the raw answers,
