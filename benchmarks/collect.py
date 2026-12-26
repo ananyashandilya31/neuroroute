@@ -10,7 +10,7 @@ from datasets import load_dataset
 from main import API_KEY, BIG_MODEL, CHEAP_MODEL
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 10   # how many questions
-OUT = Path("benchmarks/results/gsm8k_raw.jsonl")
+OUT = Path("benchmarks/results/gsm8k_v2.jsonl")
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 TIERS = {"T0": CHEAP_MODEL, "T3": BIG_MODEL}
@@ -18,7 +18,9 @@ PAUSE = 3.5   # seconds between calls (free limit is 20 per minute)
 
 PROMPT = (
     "Solve this math problem. Think step by step, then end your reply "
-    "with a line in exactly this form:\nFinal answer: <number>\n\n{q}"
+    "with exactly two lines in this form:\n"
+    "Final answer: <number>\n"
+    "Confidence: <a number from 0 to 100 showing how likely your answer is correct>\n\n{q}"
 )
 
 
