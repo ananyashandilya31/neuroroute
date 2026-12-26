@@ -14,7 +14,8 @@ OUT = Path("benchmarks/results/gsm8k_v2.jsonl")
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 TIERS = {"T0": CHEAP_MODEL, "T3": BIG_MODEL}
-PAUSE = 3.5   # seconds between calls (free limit is 20 per minute)
+PAUSE = 3.5          # seconds between calls (free limit is 20 per minute)
+MAX_TOKENS = 4000    # models "think" first, so give them room to finish
 
 PROMPT = (
     "Solve this math problem. Think step by step, then end your reply "
@@ -36,8 +37,24 @@ def load_questions(n):
     return rows
 
 
+def retry_truncated():
+    """Answers that came back empty under a smaller token limit get asked again."""
+    if not OUT.exists():
+        return 0
+    keep, dropped = [], 0
+    for line in OUT.read_text(encoding="utf-8").splitlines():
+        r = json.loads(line)
+        old_limit = r.get("max_tokens", 2000)
+        if not r["raw_output"].strip() and old_limit < MAX_TOKENS:
+            dropped += 1
+        else:
+            keep.append(line)
+    if dropped:
+        OUT.write_text("\n".join(keep) + "\n" if keep else "", encoding="utf-8")
+    return dropped
+
+
 def already_done():
-    """Questions we already collected, so reruns don't waste requests."""
     done = set()
     if OUT.exists():
         for line in OUT.read_text(encoding="utf-8").splitlines():
@@ -54,10 +71,10 @@ def call(model, question):
         json={
             "model": model,
             "temperature": 0,
-            "max_tokens": 2000,
+            "max_tokens": MAX_TOKENS,
             "messages": [{"role": "user", "content": PROMPT.format(q=question)}],
         },
-        timeout=120,
+        timeout=240,
     )
     latency_ms = round((time.perf_counter() - start) * 1000)
     return r, latency_ms
@@ -68,6 +85,9 @@ def main():
         sys.exit("OPENROUTER_API_KEY is not set")
 
     questions = load_questions(N)
+    dropped = retry_truncated()
+    if dropped:
+        print(f"Retrying {dropped} answers that came back empty (limit was too small)")
     done = already_done()
     todo = [(q, t) for q in questions for t in TIERS if (q["qid"], t) not in done]
     print(f"{len(todo)} calls to make ({len(done)} already done)")
@@ -88,7 +108,9 @@ def main():
 
         data = r.json()
         try:
-            text = data["choices"][0]["message"]["content"] or ""
+            choice = data["choices"][0]
+            text = choice["message"]["content"] or ""
+            finish = choice.get("finish_reason")
         except (KeyError, IndexError):
             print(f"  {q['qid']} {tier}: unexpected reply {str(data)[:150]}")
             continue
@@ -104,10 +126,12 @@ def main():
             "prompt_tokens": usage.get("prompt_tokens"),
             "completion_tokens": usage.get("completion_tokens"),
             "latency_ms": latency_ms,
+            "finish_reason": finish,
+            "max_tokens": MAX_TOKENS,
         }
         with OUT.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
-        print(f"  {q['qid']} {tier}: ok ({latency_ms} ms)")
+        print(f"  {q['qid']} {tier}: ok ({latency_ms} ms, {finish})")
         time.sleep(PAUSE)
 
     print("Done. Results are in", OUT)
