@@ -56,3 +56,17 @@ r = client.chat.completions.create(
 2. Copy `.env.example` to `.env` and add your OpenRouter key
 3. `python -m uvicorn main:app --reload`
 4. Open http://127.0.0.1:8000/docs
+
+## Free calls and bringing your own key
+Each client gets 5 free model calls through the host's key. After that the
+gateway returns a 429 error in OpenAI's format. To keep going, send your own
+OpenRouter key in the `X-BYOK-OpenRouter` header. It is used for that request
+only and is never stored or logged.
+
+```python
+client = OpenAI(
+    base_url="http://127.0.0.1:8000/v1",
+    api_key="not-needed",
+    default_headers={"X-BYOK-OpenRouter": "<your-openrouter-key>"},
+)
+```
