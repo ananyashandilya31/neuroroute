@@ -11,8 +11,8 @@ enough for each question.
 - [x] Stage 4: cascade in the live gateway (cheap model first, escalate when its answer is empty or cut off); preliminary replay results on 20 questions
 - [ ] Stage 5: extras
   - [x] 5.1 OpenAI-style streaming
-  - [ ] 5.2 BYOK and 5-call cap
-  - [ ] 5.3 RouteShield and attack test set
+  - [x] 5.2 BYOK and 5-call cap
+  - [x] 5.3 RouteShield and attack test set
   - [ ] 5.4 Math check
   - [ ] 5.5 Live tracing
 
