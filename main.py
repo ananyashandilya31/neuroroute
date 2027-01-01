@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
+from mathcheck import find_wrong_equations, local_math_answer
 from shield import sanitize
 
 load_dotenv()
@@ -164,6 +165,8 @@ def problem_with(r, data):
         return "empty_answer"
     if choice.get("finish_reason") == "length":
         return "cut_off"
+    if find_wrong_equations(choice["message"].get("content") or ""):
+        return "math_error"
     return None
 
 
@@ -245,6 +248,31 @@ def stream_answer(data):
     yield "data: [DONE]\n\n"
 
 
+def build_local_answer(text, budget, shield_report):
+    """An answer computed here with no model call: free, instant, exact."""
+    return {
+        "id": "chatcmpl-mathcheck",
+        "object": "chat.completion",
+        "created": int(time.time()),
+        "model": "neuroroute-mathcheck",
+        "choices": [
+            {"index": 0, "message": {"role": "assistant", "content": text}, "finish_reason": "stop"}
+        ],
+        "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
+        "neuroroute": {
+            "policy": "math_check",
+            "tier_used": "MATH",
+            "escalated": False,
+            "escalation_reason": None,
+            "steps": [],
+            "total_latency_ms": 0,
+            "byok": budget.byok,
+            "free_calls_left": None if budget.byok else free_calls_left(budget.client_id),
+            "shield": shield_report,
+        },
+    }
+
+
 # ---------- routes ----------
 @app.get("/")
 def health():
@@ -266,7 +294,13 @@ async def chat(body: dict, request: Request):
     force, note = trusted_force_tier(request)
     report["force_tier_header"] = note
 
-    data = await run_cascade(clean_messages, budget, force, report)
+    # Math check: plain arithmetic is answered here, with no model call.
+    # (Skipped when the host forces a tier, so benchmarks still reach the models.)
+    local = local_math_answer(clean_messages) if force is None else None
+    if local:
+        data = build_local_answer(local, budget, report)
+    else:
+        data = await run_cascade(clean_messages, budget, force, report)
 
     if body.get("stream"):
         return StreamingResponse(stream_answer(data), media_type="text/event-stream")
